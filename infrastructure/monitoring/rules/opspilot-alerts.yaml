@@ -1,0 +1,50 @@
+
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+
+metadata:
+  name: opspilot-alerts
+  namespace: monitoring
+  labels:
+    release: opspilot-monitoring
+
+spec:
+  groups:
+    # Application-level CPU monitoring
+    - name: opspilot.cpu.rules
+      rules:
+        - alert: OpsPilotHighCPUUsage
+          expr: |
+            (
+              sum by (pod) (
+                rate(container_cpu_usage_seconds_total{
+                  namespace="default",
+                  pod=~"opspilot-demo-.*",
+                  container="opspilot-demo"
+                }[5m])
+              ) / 0.5
+            ) > 0.8
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High CPU usage on {{ $labels.pod }}"
+            description: "CPU usage has exceeded 80% of the 500m CPU limit for more than 2 minutes."
+
+    # Kubernetes node-level CPU monitoring
+    - name: opspilot.node.rules
+      rules:
+        - alert: OpsPilotHighNodeCPU
+          expr: |
+            (
+              1 -
+              avg by (instance) (
+                rate(node_cpu_seconds_total{mode="idle"}[5m])
+              )
+            ) * 100 > 80
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High CPU usage on Kubernetes node"
+            description: "Node CPU usage has exceeded 80% for more than 2 minutes."

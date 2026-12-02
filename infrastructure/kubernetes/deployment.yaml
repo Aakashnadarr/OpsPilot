@@ -1,0 +1,35 @@
+
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: opspilot-demo
+
+spec:
+  replicas: 2
+
+  selector:
+    matchLabels:
+      app: opspilot-demo
+
+  template:
+    metadata:
+      labels:
+        app: opspilot-demo
+
+    spec:
+      containers:
+        - name: opspilot-demo
+          image: opspilot-demo:v3
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - containerPort: 8000
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"

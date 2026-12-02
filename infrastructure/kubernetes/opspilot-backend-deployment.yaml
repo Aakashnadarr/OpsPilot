@@ -1,0 +1,72 @@
+
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: opspilot-backend
+  namespace: default
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: opspilot-backend
+
+  template:
+    metadata:
+      labels:
+        app: opspilot-backend
+
+    spec:
+      serviceAccountName: opspilot-backend
+
+      containers:
+        - name: opspilot-backend
+          image: opspilot-backend:v8
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - containerPort: 8001
+              name: http
+
+          env:
+            # Prometheus connection
+            - name: PROMETHEUS_URL
+              value: "http://opspilot-monitoring-kube-p-prometheus.monitoring.svc.cluster.local:9090"
+
+            # FreeLLMAPI connection
+            - name: FREELLMAPI_BASE_URL
+              value: "http://172.26.112.1:31415/v1"
+
+            - name: FREELLMAPI_MODEL
+              value: "qwen3.8-27b"
+
+            - name: FREELLMAPI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: opspilot-ai-secret
+                  key: api-key
+
+            # Slack notifications
+            - name: SLACK_WEBHOOK_URL
+              valueFrom:
+                secretKeyRef:
+                  name: opspilot-slack-secret
+                  key: webhook-url
+
+            # Human approval token
+            - name: OPSPILOT_APPROVAL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: opspilot-approval-secret
+                  key: token
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
